@@ -85,7 +85,8 @@ Timers_rm (void *timer) {
 }
 
 static int
-Timers_loop (void *) {
+Timers_loop (void *arg) {
+  (void)arg;
   mtx_lock (&Timers.mutex);
   while (!Timers.stop) {
     struct timer_elem *earliest = 0;

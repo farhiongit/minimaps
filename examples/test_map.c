@@ -57,7 +57,7 @@ tostring (FILE *stream, const void *data) {
 static void
 test1 (void) {
   for (int i = 1; i <= 3; i++) {
-    map *li;
+    map *li = 0;
     printf ("=============================" "%s" "===============================\n", __func__);
     switch (i) {
     case 1:
