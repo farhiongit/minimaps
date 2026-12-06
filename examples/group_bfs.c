@@ -6,6 +6,7 @@
 // The algorithm uses a BFS.
 #undef NDEBUG
 #include <assert.h>
+#include <limits.h>
 #include <stdlib.h>
 //============================== Genericity ============================================
 #define TWO ADD (ONE, ONE)
