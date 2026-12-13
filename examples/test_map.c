@@ -58,7 +58,10 @@ static void
 test1 (void) {
   for (int i = 1; i <= 3; i++) {
     map *li = 0;
-    printf ("=============================" "%s" "===============================\n", __func__);
+    printf ("============================="
+            "%s"
+            "===============================\n",
+            __func__);
     switch (i) {
     case 1:
       li = map_create (0, cmpstringp, 0, 1); // Sorted set
@@ -86,7 +89,7 @@ test1 (void) {
     map_traverse (li, print_data, 0, 0, 0);
     fprintf (stdout, "\n");
 
-    const void *before , *after;
+    const void *before, *after;
     int ret = map_find_surrounding_keys (li, "b", &before, &after);
     fprintf (stdout, "%i %s - %s\n", ret, (const char *)before, (const char *)after);
     ret = map_find_surrounding_keys (li, "c", &before, &after);
@@ -228,7 +231,10 @@ print_pi (void *data, void *res, int *remove, const void *) {
 
 static void
 test2 (void) {
-  printf ("=============================" "%s" "===============================\n", __func__);
+  printf ("============================="
+          "%s"
+          "===============================\n",
+          __func__);
   map *li = map_create (0, cmpip, 0, 0); // Ordered list
   for (size_t i = 0; i < 10; i++) {
     int *pi = malloc (sizeof (*pi));
@@ -316,7 +322,10 @@ sel_noun_gender (const void *data, void *context, const void *) {
 
 static void
 test3 (void) {
-  printf ("=============================" "%s" "===============================\n", __func__);
+  printf ("============================="
+          "%s"
+          "===============================\n",
+          __func__);
   map *french_dictionary = map_create (get_word, cmp_word, 0, 0); // Dictionary. A word can have several definitions and therefore appear several times in the map.
   assert (map_insert_data (french_dictionary, &(struct entry){
                                                   { "Orange", NOUN }, FEMININE, "Fruit" }));
@@ -381,7 +390,10 @@ static void
 test4 (void) {
   char *pattern = "*e***";
   const size_t l = strlen (pattern);
-  printf ("=============================" "%s" "===============================\n", __func__);
+  printf ("============================="
+          "%s"
+          "===============================\n",
+          __func__);
   map *dictionary = map_create (get_crossword_length, cmp_crossword, 0, 0);
   assert (map_insert_data (dictionary, &(struct crossword){ .word = "Lemon" }));
   assert (map_insert_data (dictionary, &(struct crossword){ .word = "Apple" }));
@@ -414,7 +426,10 @@ sum_squares (void *data, void *op_arg, int *, const void *) {
 static void
 test5 (void) {
   static const int NB = 100;
-  printf ("=============================" "%s" "===============================\n", __func__);
+  printf ("============================="
+          "%s"
+          "===============================\n",
+          __func__);
   map *ints = map_create (0, cmpip, 0, 0);
   for (size_t i = 0; i < (size_t)NB; i++) {
     int *pi = malloc (sizeof (*pi));
@@ -433,7 +448,7 @@ test5 (void) {
   fprintf (stdout, "\n");
   map_traverse (ints, print_pi, 0, select_random, 0);
   fprintf (stdout, "\n");
-  map_traverse (ints, print_pi, 0, MAP_CMP_DATA_WITH, &(struct MAP_CMP_SELECTOR_ARG) {MAP_CMP_LT | MAP_CMP_EQ, &(int){ 50 }, 0, cmpip});
+  map_traverse (ints, print_pi, 0, MAP_CMP_DATA_WITH, &(struct MAP_CMP_SELECTOR_ARG){ MAP_CMP_LT | MAP_CMP_EQ, &(int){ 50 }, 0, cmpip });
   fprintf (stdout, "\n");
 
   map_traverse (ints, MAP_REMOVE_ALL, free, select_random, 0);
@@ -492,7 +507,10 @@ test6 (void) {
   };
   for (size_t j = 0; j < sizeof (NBs) / sizeof (*NBs); j++)
     for (int k = 1; k <= 4; k++) {
-      printf ("=============================" "%s" "===============================\n", __func__);
+      printf ("============================="
+              "%s"
+              "===============================\n",
+              __func__);
       size_t NB = NBs[j];
       struct timespec ts0;
       timespec_get (&ts0, TIME_UTC);

@@ -778,6 +778,9 @@ void *timer_set (struct timespec timeout, void (*callback) (void *arg), void *ar
 creates and starts a timer. When the absolute time `timeout` is reached, the callback function `callback` is called with `arg` passed as argument.
 
 
+> The function `callback` is executed in the same thread as the timers and therefore might postpone other timers. If you don't want that, have the callback function start its own thread.
+
+
 - Returns a timer id that can be passed to `timer_unset` to cancel a timer.
 
 
@@ -794,6 +797,12 @@ cancels a previously set timer.
 
 
 - Complexity: n
+```c
+void timers_reset (void);
+```
+```c
+size_t timers_nb (void);
+```
 ```c
 struct timespec delay_to_abs_timespec (double seconds);
 ```

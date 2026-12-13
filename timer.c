@@ -8,8 +8,6 @@
 #include <threads.h>
 #include <time.h>
 
-#define map_display(...)
-
 struct timer_elem {
   struct timespec timeout;
   void (*callback) (void *arg);
@@ -39,14 +37,6 @@ static struct // Ordered list of struct timer_elem stored in an ordered binary t
   int stop;
 } Timers = { 0 };
 
-static void
-displayer (FILE *stream, const void *data) {
-  struct timespec t0;
-  timespec_get (&t0, TIME_UTC); // C standard function, returns now. UTC since cnd_timedwait is UTC-based.
-  const struct timer_elem *timer = data;
-  fprintf (stream, "%g", (double)(timer->timeout.tv_sec - t0.tv_sec) + 1e-9 * (double)(timer->timeout.tv_nsec - t0.tv_nsec));
-}
-
 static void *
 Timers_add (struct timespec timeout, void (*callback) (void *arg), void *arg) {
   struct timer_elem *new = calloc (1, sizeof (*new));
@@ -60,7 +50,6 @@ Timers_add (struct timespec timeout, void (*callback) (void *arg), void *arg) {
     free (new);
     return 0;
   } else {
-    map_display (Timers.map, stderr, displayer);
     cnd_broadcast (&Timers.condition);
     return new;
   }
@@ -76,7 +65,6 @@ static int
 Timers_rm (void *timer) {
   void *t;
   if (Timers.map && map_traverse (Timers.map, MAP_REMOVE_ONE, &t, timer_by_id, timer)) {
-    map_display (Timers.map, stderr, displayer);
     free (t);
     cnd_broadcast (&Timers.condition);
     return 1;
@@ -92,16 +80,16 @@ Timers_loop (void *arg) {
     struct timer_elem *earliest = 0;
     if (!Timers.map || !map_traverse (Timers.map, MAP_REMOVE_ONE, &earliest, 0, 0) || !earliest)
       cnd_wait (&Timers.condition, &Timers.mutex);
-    else {
-      if (!map_insert_data (Timers.map, earliest)) { /* nothing */
-      }
-      map_display (Timers.map, stderr, displayer);
+    else if (map_insert_data (Timers.map, earliest)) {
+      void (*callback) (void *arg) = earliest->callback;
+      void *arg = earliest->arg;
       if (cnd_timedwait (&Timers.condition, &Timers.mutex, &earliest->timeout) == thrd_timedout) {
-        if (earliest->callback)
-          earliest->callback (earliest->arg);
+        if (callback)
+          callback (arg);
         Timers_rm (earliest);
       }
-    }
+    } else if (earliest->callback) // We should not be here.
+      earliest->callback (earliest->arg);
   }
   mtx_unlock (&Timers.mutex);
   return 0;
@@ -124,7 +112,6 @@ static once_flag TIMERS_INIT = ONCE_FLAG_INIT;
 static void
 Timers_init (void) // Called once.
 {
-  (void)displayer;
   mtx_init (&Timers.mutex, mtx_plain);
   cnd_init (&Timers.condition);
   mtx_lock (&Timers.mutex);
@@ -147,15 +134,33 @@ delay_to_abs_timespec (double seconds) {
 
 void *
 timer_set (struct timespec timeout, void (*callback) (void *arg), void *arg) {
+  // Completion of an effective call to the call_once function synchronizes with all subsequent calls to the call_once function with the same value of flag.
   call_once (&TIMERS_INIT, Timers_init);
   cnd_broadcast (&Timers.condition);
+  mtx_lock (&Timers.mutex);
   void *ret = Timers_add (timeout, callback, arg);
+  mtx_unlock (&Timers.mutex);
   return ret;
 }
 
 int
 timer_unset (void *timer) {
   cnd_broadcast (&Timers.condition);
+  mtx_lock (&Timers.mutex);
   int ret = Timers_rm (timer);
+  mtx_unlock (&Timers.mutex);
   return ret;
+}
+
+void
+timers_reset (void) {
+  cnd_broadcast (&Timers.condition);
+  mtx_lock (&Timers.mutex);
+  map_traverse (Timers.map, MAP_REMOVE_ALL, free, 0, 0);
+  mtx_unlock (&Timers.mutex);
+}
+
+size_t
+timers_nb (void) {
+  return map_size (Timers.map);
 }
