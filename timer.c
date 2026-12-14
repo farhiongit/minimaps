@@ -85,7 +85,7 @@ Timers_loop (void *arg) {
       void *arg = earliest->arg;
       if (cnd_timedwait (&Timers.condition, &Timers.mutex, &earliest->timeout) == thrd_timedout) {
         if (callback)
-          callback (arg);
+          callback (arg); // mtx_recursive : callbacks can set timers.
         Timers_rm (earliest);
       }
     } else if (earliest->callback) // We should not be here.
@@ -112,7 +112,7 @@ static once_flag TIMERS_INIT = ONCE_FLAG_INIT;
 static void
 Timers_init (void) // Called once.
 {
-  mtx_init (&Timers.mutex, mtx_plain);
+  mtx_init (&Timers.mutex, mtx_plain | mtx_recursive); // mtx_recursive : allow callbacks to set timers.
   cnd_init (&Timers.condition);
   mtx_lock (&Timers.mutex);
   if ((Timers.map = map_create (timer_get_key, timer_cmp_key, 0, 0)))
