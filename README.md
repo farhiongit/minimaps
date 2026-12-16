@@ -798,12 +798,6 @@ cancels a previously set timer.
 
 - Complexity: n
 ```c
-void timers_reset (void);
-```
-```c
-size_t timers_nb (void);
-```
-```c
 struct timespec delay_to_abs_timespec (double seconds);
 ```
 is a helper function to convert a delay in seconds relative to the current time on the timer's clock at the time of the call into an absolute time.

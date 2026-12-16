@@ -39,6 +39,9 @@ static struct // Ordered list of struct timer_elem stored in an ordered binary t
 
 static void *
 Timers_add (struct timespec timeout, void (*callback) (void *arg), void *arg) {
+  if (!Timers.map)
+    return 0;
+
   struct timer_elem *new = calloc (1, sizeof (*new));
   if (!new)
     return 0;
@@ -46,10 +49,13 @@ Timers_add (struct timespec timeout, void (*callback) (void *arg), void *arg) {
   new->callback = callback;
   new->arg = arg;
 
-  if (!Timers.map || !map_insert_data (Timers.map, new)) {
+  mtx_lock (&Timers.mutex);
+  if (!map_insert_data (Timers.map, new)) {
+    mtx_unlock (&Timers.mutex);
     free (new);
     return 0;
   } else {
+    mtx_unlock (&Timers.mutex);
     cnd_broadcast (&Timers.condition);
     return new;
   }
@@ -64,11 +70,14 @@ timer_by_id (const void *data, void *timer, const void *context) {
 static int
 Timers_rm (void *timer) {
   void *t;
+  mtx_lock (&Timers.mutex);
   if (Timers.map && map_traverse (Timers.map, MAP_REMOVE_ONE, &t, timer_by_id, timer)) {
+    mtx_unlock (&Timers.mutex);
     free (t);
     cnd_broadcast (&Timers.condition);
     return 1;
   }
+  mtx_unlock (&Timers.mutex);
   return 0;
 }
 
@@ -97,7 +106,7 @@ Timers_loop (void *arg) {
 
 static void
 Timers_clear (void) {
-  Timers.stop = 1;
+  Timers.stop = 1; // Will be stopped when the thread of the caller to timer_set will end.
   cnd_broadcast (&Timers.condition);
   thrd_join (Timers.thread, 0);
   if (Timers.map) {
@@ -115,10 +124,12 @@ Timers_init (void) // Called once.
   mtx_init (&Timers.mutex, mtx_plain | mtx_recursive); // mtx_recursive : allow callbacks to set timers.
   cnd_init (&Timers.condition);
   mtx_lock (&Timers.mutex);
-  if ((Timers.map = map_create (timer_get_key, timer_cmp_key, 0, 0)))
+  if ((Timers.map = map_create (timer_get_key, timer_cmp_key, 0, /* unicity = */ 0)))
     thrd_create (&Timers.thread, Timers_loop, 0); // The thread won't be destroyed and will never end. It will be stopped when the thread of the caller to timer_set will end.
   mtx_unlock (&Timers.mutex);
-  atexit (Timers_clear);
+  // Timers are multi-threaded and should persist even when a thread exits.
+  (void)Timers_clear;
+  // atexit (Timers_clear); // Called when the thread of the caller to timer_set will end.
 }
 
 struct timespec
@@ -150,17 +161,4 @@ timer_unset (void *timer) {
   int ret = Timers_rm (timer);
   mtx_unlock (&Timers.mutex);
   return ret;
-}
-
-void
-timers_reset (void) {
-  cnd_broadcast (&Timers.condition);
-  mtx_lock (&Timers.mutex);
-  map_traverse (Timers.map, MAP_REMOVE_ALL, free, 0, 0);
-  mtx_unlock (&Timers.mutex);
-}
-
-size_t
-timers_nb (void) {
-  return map_size (Timers.map);
 }

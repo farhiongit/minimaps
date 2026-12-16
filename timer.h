@@ -20,10 +20,6 @@ int timer_unset (void *);
 // - Returns 1 if the timer was removed, 0 otherwise.
 // - Complexity: n
 
-void timers_reset (void);
-
-size_t timers_nb (void);
-
 struct timespec delay_to_abs_timespec (double seconds);
 // is a helper function to convert a delay in seconds relative to the current time on the timer's clock at the time of the call into an absolute time.
 // For use to feed the first argument of `timer_set`.
