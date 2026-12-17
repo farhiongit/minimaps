@@ -92,10 +92,11 @@ Timers_loop (void *arg) {
     else if (map_insert_data (Timers.map, earliest)) {
       void (*callback) (void *arg) = earliest->callback;
       void *arg = earliest->arg;
-      if (cnd_timedwait (&Timers.condition, &Timers.mutex, &earliest->timeout) == thrd_timedout) {
+      struct timespec timeout = earliest->timeout;
+      if (cnd_timedwait (&Timers.condition, &Timers.mutex, &timeout) == thrd_timedout) {
+        Timers_rm (earliest);
         if (callback)
           callback (arg); // mtx_recursive : callbacks can set timers.
-        Timers_rm (earliest);
       }
     } else if (earliest->callback) // We should not be here.
       earliest->callback (earliest->arg);
